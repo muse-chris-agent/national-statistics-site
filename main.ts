@@ -11,7 +11,7 @@
 // Run it locally with: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // (Node 22, standard library only). Serve the site with `node serve.ts`.
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -51,7 +51,16 @@ console.log(`America by the Numbers: ${appFiles} app files, ${shotFiles} screens
 // The scorer's own caps: only text_max_bytes shapes the bytes; the others
 // refuse an entry the scorer would refuse (more than 4 screenshots or one
 // over 256 KiB; more than 993 files in app/ or 16 MiB of app files).
+const dossierPath = join(out, 'dossier.json');
 writeFileSync(
-  join(out, 'dossier.json'),
+  dossierPath,
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// A dossier the judge cannot read is not a hand-in either: confirm the file
+// actually landed and is not empty before calling the run done.
+const dossierBytes = statSync(dossierPath).size;
+if (dossierBytes === 0) {
+  throw new Error(`America by the Numbers: ${dossierPath} was written empty`);
+}
+console.log(`America by the Numbers: dossier ${dossierPath} (${dossierBytes} bytes)`);
